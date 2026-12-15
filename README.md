@@ -1,6 +1,13 @@
 # Exercise-aware, missing-sensor-robust wrist stress detection
 
-Code to reproduce all results of the accompanying manuscript.
+Code to reproduce all results of the manuscript *Removing exercise false alarms from wrist-worn stress detection does not transfer to other stressors: a subject-independent, cross-dataset evaluation with missing and degraded sensors* (submitted to Physiological Measurement).
+
+## Authors
+- A Srinivasulu, VNR Vignana Jyothi Institute of Engineering and Technology, Hyderabad, India. srinivasulu_a@vnrvjiet.in, ORCID [0000-0002-8909-0836](https://orcid.org/0000-0002-8909-0836)
+- Srinivasulu Boyineni, Malla Reddy Engineering College for Women, Hyderabad, India. ORCID [0000-0003-4958-0803](https://orcid.org/0000-0003-4958-0803)
+- G Anjali (corresponding author), Malla Reddy Engineering College for Women, Hyderabad, India. anjalig_cse@mrecw.co.in, ORCID [0009-0003-2837-4952](https://orcid.org/0009-0003-2837-4952)
+
+Code maintainer: A Srinivasulu (srinivasulu_a@vnrvjiet.in)
 
 ## Data (public, not redistributed here)
 1. PhysioNet *Wearable Device Dataset from Induced Stress and Structured Exercise Sessions* v1.0.1
