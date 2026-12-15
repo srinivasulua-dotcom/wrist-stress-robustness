@@ -74,7 +74,7 @@
 %Headers and footers
 \pagestyle{fancy}
 \fancyhfoffset[L]{27mm}
-\fancyhead[L]{{\small \sf IOP Publishing}\hspace{5mm} {\it Physiol. Meas.} {\bf vv} (yyyy) aaaaaa}
+\fancyhead[L]{{\small \sf IOP Publishing}\hspace{5mm} {\it Physiol. Meas.}}
 \fancyhead[C]{}
 \fancyhead[R]{Srinivasulu {\it et al}\ }
 \fancyfoot[LR]{}
@@ -93,7 +93,7 @@
 \newcommand{\articletype}[1]{{\vspace*{-8mm}\noindent \Large \sf Physiological Measurement}
 
 \vspace*{8mm} \noindent\reversemarginpar
-\marginpar{\vspace{-3mm} {\color{gray}\hrule} \ \\ Crossmark\\ {\color{gray}\hrule} \ \\ \tiny {\sf RECEIVED} {\small \\ dd Month yyyy}\\ \\ {\sf REVISED} {\small \\ dd Month yyyy}}{\scriptsize \sf{\bfseries \MakeUppercase{#1}}}}
+{\scriptsize \sf{\bfseries \MakeUppercase{#1}}}}
 
 \renewcommand{\title}[1]{{\exhyphenpenalty=10000\hyphenpenalty=10000 
  \fontsize{18}{21}\selectfont\noindent\raggedright
