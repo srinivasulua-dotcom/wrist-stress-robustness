@@ -12,6 +12,7 @@ python -W ignore run.py $COMMON --out ../results/noacc \
 python -W ignore run.py $COMMON --out ../results/twostage --models "TwoStage-HGB,TwoStage-F-Concat+MD"
 cp ../results_order.json ../results/main/order.json
 python -W ignore summarize.py ../results/main ../results/noacc ../results/twostage
+python -W ignore calib.py ../results/main ../results/noacc ../results/twostage
 python -W ignore footprint.py
 python -W ignore tables.py ../results/main
 python -W ignore figures.py ../results/main

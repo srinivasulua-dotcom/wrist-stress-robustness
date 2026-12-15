@@ -76,7 +76,14 @@ for a, b in pairs:
             r = paired(a, b, c, met)
             if r:
                 tests.append(r)
+# Holm-Bonferroni adjustment over the whole family of paired tests that were run
+if tests:
+    pv = np.array([t["p"] for t in tests]); order = np.argsort(pv); m = len(pv); running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * pv[i]))
+        tests[i]["p_holm"] = float(running)
 out["tests"] = tests
+out["n_tests"] = len(tests)
 
 # cross-dataset
 xd = {}

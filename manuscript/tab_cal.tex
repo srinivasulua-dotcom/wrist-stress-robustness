@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\caption{\label{tab:cal}Calibration of the predicted stress probability on stress-session windows (rest versus stress), pooled over participants and averaged over seeds; all sensors present. ECE, expected calibration error (10 bins). Mean $\hat{p}$ is the mean predicted stress probability for non-stress windows (stress prevalence 0.17 in PhysioNet and 0.22 in WESAD).}
+\begin{tabular}{@{}lcccccc@{}}
+\hline
+ & \multicolumn{3}{c}{PhysioNet cross-validation} & \multicolumn{3}{c}{WESAD transfer} \\
+Model & Brier & ECE & Mean $\hat{p}$, non-stress & Brier & ECE & Mean $\hat{p}$, non-stress \\
+\hline
+HGB & 0.14 & 0.12 & 0.14 & 0.12 & 0.05 & 0.13 \\
+HGB +EX & 0.15 & 0.11 & 0.12 & 0.19 & 0.14 & 0.12 \\
+HGB + motion veto & 0.14 & 0.10 & 0.11 & 0.18 & 0.13 & 0.11 \\
+\hline
+F-Concat & 0.19 & 0.19 & 0.24 & 0.16 & 0.12 & 0.21 \\
+F-Concat +MD & 0.19 & 0.19 & 0.28 & 0.14 & 0.13 & 0.25 \\
+F-Concat +MD +EX & 0.21 & 0.25 & 0.35 & 0.23 & 0.22 & 0.34 \\
+F-Concat +MD + motion veto & 0.16 & 0.16 & 0.23 & 0.20 & 0.17 & 0.21 \\
+F-QGate (SQI) +MD +EX & 0.23 & 0.26 & 0.35 & 0.22 & 0.20 & 0.31 \\
+\hline
+CNN-Concat & 0.22 & 0.22 & 0.21 & 0.22 & 0.21 & 0.10 \\
+CNN-Concat +MD +EX & 0.21 & 0.21 & 0.22 & 0.24 & 0.23 & 0.10 \\
+\hline
+\end{tabular}
+\end{table}

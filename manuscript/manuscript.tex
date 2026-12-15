@@ -38,7 +38,7 @@
 
 \smallskip\noindent \textit{Approach.} We used Empatica E4 recordings (pulse, electrodermal activity, skin temperature, acceleration) from a public dataset with stress, aerobic and anaerobic sessions in the same participants (PhysioNet, $n = 35$), and WESAD ($n = 15$) for cross-dataset testing. Gradient boosting, small feature networks (with or without signal-quality gating) and raw-signal convolutional networks were compared under subject-wise cross-validation. We varied exercise negatives, a motion-based exercise veto and modality dropout, and tested eight sensor conditions.
 
-\smallskip\noindent \textit{Main results.} Trained on the stress session alone, gradient boosting reached an AUROC of 0.80 but labelled 72\% of exercise windows as stress. Exercise negatives cut this to 1\% ($p < 10^{-9}$) at a cost of 0.06 AUROC. A motion veto kept AUROC at 0.79 with 5\% exercise false alarms. Neither fix transferred: on WESAD, models without exercise handling reached 0.86 to 0.87, but models with either remedy only 0.50 to 0.66, because WESAD's social stressor involves movement and arousal that the models had learned to treat as exercise. Removing the accelerometer did not restore transfer. Modality dropout improved transfer (0.79 to 0.86), and quality gating gave no significant benefit.
+\smallskip\noindent \textit{Main results.} Trained on the stress session alone, gradient boosting reached an AUROC of 0.80 but labelled 72\% of exercise windows as stress. Exercise negatives cut this to 1\% (Holm-adjusted $p < 10^{-6}$) with a non-significant 0.06 AUROC cost. A motion veto kept AUROC at 0.79 with 5\% exercise false alarms. Neither fix transferred: on WESAD, models without exercise handling reached 0.86 to 0.87, but models with either remedy only 0.50 to 0.66, because WESAD's social stressor involves movement and arousal that the models had learned to treat as exercise. Removing the accelerometer did not restore transfer. Modality dropout improved transfer (0.79 to 0.86), and quality gating gave no significant benefit.
 
 \smallskip\noindent \textit{Significance.} Exercise false alarms can be removed within one protocol, but the learned boundary between stress and exercise does not transfer. Wrist stress detectors should be evaluated against physical activity and on a second stress protocol.
 \end{abstract}
@@ -130,7 +130,9 @@ In the last two conditions the sensor is still reported as present, so a model m
 
 \textit{Cross-dataset transfer.} Each model was trained on all PhysioNet participants and tested on all WESAD participants under the same eight conditions.
 
-\textit{Statistics.} Models were compared with two-sided Wilcoxon signed-rank tests on per-participant values, which were first averaged over seeds.
+\textit{Statistics.} Models were compared with two-sided Wilcoxon signed-rank tests on per-participant values, which were first averaged over seeds. We ran 360 paired tests (15 model pairs, eight sensor conditions, and AUROC, balanced accuracy and exercise false-stress rate) and corrected the whole family with the Holm--Bonferroni method \citep{holm1979}. We report Holm-adjusted values ($p_{\mathrm{Holm}}$) and give the unadjusted value where it helps interpretation.
+
+\textit{Calibration.} Because the threshold of 0.5 is applied to the predicted probability, we also measured how well that probability matched the observed frequency of stress. On stress-session windows pooled across participants we computed the Brier score and the expected calibration error (ECE) with ten equal-width bins \citep{guo2017}, averaged over seeds.
 
 \textit{Footprint.} We counted parameters and measured single-window inference time on one CPU thread for each network, as well as the time for feature and quality-index extraction.
 
@@ -142,7 +144,7 @@ In the last two conditions the sensor is still reported as present, so a model m
 
 Table~\ref{tab:main} and figure~\ref{fig:ex} summarise the cross-validation with all sensors present. Models trained only on the stress session, which is the usual practice, reached mean per-participant AUROCs of 0.78 to 0.80 for rest versus stress. The same models labelled most exercise as stress: 72\% of exercise windows for HGB, 75\% for F-Concat and 40\% for the raw-signal CNN. For HGB, more than half of the exercise windows were labelled stress in 28 of the 31 participants who had exercise sessions. This confirms, under subject-wise testing and with deep models, the confound reported by \citet{aydogan2026}.
 
-Both remedies removed the false alarms. With exercise windows as negatives, the exercise false-stress rate fell to 0.6\% for HGB (median paired reduction 0.72, Wilcoxon $p < 10^{-9}$, $n = 31$) and to about 4\% for every network. The cost in stress detection depended on the model. HGB lost 0.06 AUROC ($p = 0.003$). The feature network lost 0.04 (F-Concat, $p = 0.056$) and, with modality dropout, 0.01. Exercise negatives also raised the rest false-stress rate of the feature networks from about 0.21 to between 0.28 and 0.33, while that of HGB stayed low (0.06). The two-stage motion veto kept the stress model unchanged and so kept its AUROC (0.79 for HGB, $p = 0.47$ against HGB alone), with exercise false-stress rates of 5\% and rest false-stress rates of 6\% (HGB) and 17\% (F-Concat +MD).
+Both remedies removed the false alarms. With exercise windows as negatives, the exercise false-stress rate fell to 0.6\% for HGB (median paired reduction 0.72, Wilcoxon $p_{\mathrm{Holm}} < 10^{-6}$, $n = 31$) and to about 4\% for every network. The cost in stress detection depended on the model. HGB lost 0.06 AUROC (unadjusted $p = 0.003$, $p_{\mathrm{Holm}} = 0.86$). The feature network lost 0.04 (F-Concat, unadjusted $p = 0.056$) and, with modality dropout, 0.01. None of these AUROC costs remained significant after correction, whereas every reduction in exercise false-stress rate did ($p_{\mathrm{Holm}} < 10^{-6}$). Exercise negatives also raised the rest false-stress rate of the feature networks from about 0.21 to between 0.28 and 0.33, while that of HGB stayed low (0.06). The two-stage motion veto kept the stress model unchanged and so kept its AUROC (0.79 for HGB, unadjusted $p = 0.47$ against HGB alone), with exercise false-stress rates of 5\% and rest false-stress rates of 6\% (HGB) and 17\% (F-Concat +MD).
 
 \begin{figure}[htbp]
 \centering
@@ -154,9 +156,9 @@ Both remedies removed the false alarms. With exercise windows as negatives, the 
 
 \subsection{Missing and degraded sensors}
 
-Table~\ref{tab:cond} and figure~\ref{fig:cond} show AUROC under the eight sensor conditions. Losing a sensor cost up to 0.12 AUROC. EDA and BVP were the most informative channels, and temperature the least. Simulated EDA contact loss hurt more than removing EDA outright for the models that cannot recognise it (HGB 0.69 versus 0.75), because the near-zero trace is read as a real low-arousal value. Motion corruption of BVP at $-3$~dB was the hardest condition for the raw-signal CNNs (0.57 to 0.62). The feature models were less affected, possibly because heart-rate features from peak detection become missing values rather than wrong values when the pulse signal is corrupted.
+Table~\ref{tab:cond} and figure~\ref{fig:cond} show AUROC under the eight sensor conditions. Losing a sensor cost up to 0.12 AUROC. EDA and BVP were the most informative channels, and temperature the least. Simulated EDA contact loss hurt more than removing EDA outright for the models that cannot recognise it (HGB 0.69 versus 0.75), because the near-zero trace is read as a real low-arousal value. The accelerometer mattered most when the pulse signal was corrupted: under BVP motion corruption, removing it lowered the AUROC of F-Concat +MD +EX by a median of 0.12 per participant ($p_{\mathrm{Holm}} = 0.009$). Motion corruption of BVP at $-3$~dB was the hardest condition for the raw-signal CNNs (0.57 to 0.62). The feature models were less affected, possibly because heart-rate features from peak detection become missing values rather than wrong values when the pulse signal is corrupted.
 
-Modality dropout did not improve in-domain robustness. F-Concat and F-Concat +MD differed by at most 0.03 AUROC in every condition, and where the difference was nominally significant it favoured training without dropout (no temperature, $p = 0.037$; BVP and acceleration only, $p = 0.050$). The quality-gated fusion did not outperform plain concatenation. Against F-Concat +MD +EX, F-QGate (SQI) +MD +EX was 0.01 to 0.02 lower in most conditions and 0.02 higher under BVP motion corruption, and none of these differences reached $p < 0.05$. Removing the quality indices from the gate (F-QGate, no SQI) also made no significant difference. The quality indices themselves behaved as intended: the mean BVP index fell from 0.75 to 0.27 in stress-session windows under motion corruption, and the EDA index was 0 for every window with contact loss.
+Modality dropout did not improve in-domain robustness. F-Concat and F-Concat +MD differed by at most 0.03 AUROC in every condition, and the two nominally significant differences favoured training without dropout (no temperature, unadjusted $p = 0.037$; BVP and acceleration only, $p = 0.050$) but did not survive correction ($p_{\mathrm{Holm}} = 1$). The quality-gated fusion did not outperform plain concatenation. Against F-Concat +MD +EX, F-QGate (SQI) +MD +EX was 0.01 to 0.02 lower in most conditions and 0.02 higher under BVP motion corruption, and none of these differences reached unadjusted $p < 0.05$. Removing the quality indices from the gate (F-QGate, no SQI) also made no significant difference. The quality indices themselves behaved as intended: the mean BVP index fell from 0.75 to 0.27 in stress-session windows under motion corruption, and the EDA index was 0 for every window with contact loss.
 
 \begin{figure}[htbp]
 \centering
@@ -182,6 +184,12 @@ Modality dropout, which made no difference in-domain, did help transfer. F-Conca
 
 \input{tab_xd.tex}
 
+\subsection{Calibration}
+
+Table~\ref{tab:cal} shows that the probabilities of the gradient-boosting models were reasonably calibrated in cross-validation (ECE 0.11 to 0.12, Brier score 0.14 to 0.15), whereas those of the networks were not (ECE 0.19 to 0.26, or 0.16 with the motion veto). The feature networks, trained with a positive-class weight, assigned a mean stress probability of 0.24 to 0.35 to non-stress windows, against a stress prevalence of 0.17, and this inflation grew when exercise negatives were added. It explains why exercise negatives raised the rest false-stress rate of the networks but not of HGB at the fixed threshold of 0.5. On WESAD, HGB without exercise handling was well calibrated (ECE 0.05), while every model that suppresses exercise assigned low stress probabilities to the WESAD stressor (mean 0.21 for HGB +EX and 0.27 for the HGB motion veto), consistent with its loss of AUROC.
+
+\input{tab_cal.tex}
+
 \subsection{Footprint}
 
 All feature-based models are small enough for a wearable (table~\ref{tab:fp}). Feature and quality-index extraction took about 1.5~ms per 30~s window on one CPU thread, and the feature networks have about 3\,500 to 4\,100 parameters.
@@ -200,7 +208,7 @@ On missing sensors, the results are more modest. Wrist detectors lost up to 0.12
 
 The feature-based models matched or exceeded the raw-signal CNNs in every comparison and need about one eighth of the parameters. With datasets of this size, handcrafted physiological features remain a sound choice for on-device stress detection.
 
-\textit{Limitations.} Both datasets are small (35 and 15 participants), recorded with one device model, and collected in laboratories. The exercise sessions were structured cycling and sprints, and everyday activities such as walking or climbing stairs may behave differently. Motion corruption and contact loss were simulated, apart from one participant whose optical sensor was covered. Stress labels follow the protocols rather than self-report. The two-stage veto and the analyses without the accelerometer were added after the first transfer results were seen and should be treated as explanatory rather than confirmatory. The $p$-values are not corrected for multiple comparisons and should be read as descriptive. Finally, the threshold of 0.5 was fixed and not calibrated per participant. Personal calibration is likely to change the absolute false-alarm rates.
+\textit{Limitations.} Both datasets are small (35 and 15 participants), recorded with one device model, and collected in laboratories. The exercise sessions were structured cycling and sprints, and everyday activities such as walking or climbing stairs may behave differently. Motion corruption and contact loss were simulated, apart from one participant whose optical sensor was covered. Stress labels follow the protocols rather than self-report. The two-stage veto and the analyses without the accelerometer were added after the first transfer results were seen and should be treated as explanatory rather than confirmatory. The Holm correction over all 360 tests is conservative, so small real differences in AUROC may have been missed. Finally, the threshold of 0.5 was fixed and the network probabilities were poorly calibrated, so recalibration or a per-participant threshold is likely to change the absolute false-alarm rates, although not the ranking of exercise windows that drives the AUROC results.
 
 \section{Conclusion}
 
@@ -246,6 +254,10 @@ The authors declare no conflicts of interest.
 \bibitem[Elgendi(2016)]{elgendi2016} Elgendi M 2016 Optimal signal quality index for photoplethysmogram signals \textit{Bioengineering} \textbf{3} 21 (\url{https://doi.org/10.3390/bioengineering3040021})
 
 \bibitem[Goldberger \etal(2000)]{goldberger2000} Goldberger A L, Amaral L A, Glass L, Hausdorff J M, Ivanov P C, Mark R G, Mietus J E, Moody G B, Peng C K and Stanley H E 2000 PhysioBank, PhysioToolkit, and PhysioNet: components of a new research resource for complex physiologic signals \textit{Circulation} \textbf{101} e215--20 (\url{https://doi.org/10.1161/01.CIR.101.23.e215})
+
+\bibitem[Guo \etal(2017)]{guo2017} Guo C, Pleiss G, Sun Y and Weinberger K Q 2017 On calibration of modern neural networks \textit{Proc. 34th Int. Conf. on Machine Learning (PMLR vol 70)} pp 1321--30
+
+\bibitem[Holm(1979)]{holm1979} Holm S 1979 A simple sequentially rejective multiple test procedure \textit{Scand. J. Stat.} \textbf{6} 65--70
 
 \bibitem[Hongn \etal(2025)]{hongn2025} Hongn A, Bosch F, Prado L and Bonomini P 2025 Wearable Device Dataset from Induced Stress and Structured Exercise Sessions (version 1.0.1) \textit{PhysioNet} (\url{https://doi.org/10.13026/he0v-tf17})
 

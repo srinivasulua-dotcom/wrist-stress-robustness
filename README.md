@@ -23,7 +23,7 @@ Each stage is resumable; folds already saved are skipped.
 - `src/features.py` 18 handcrafted features
 - `src/model.py` feature-token networks (concat / quality-gated) and raw-signal CNN
 - `src/run.py` training, sensor-condition tests, cross-validation and transfer
-- `src/summarize.py` per-participant metrics and Wilcoxon tests; `src/footprint.py` size and latency; `src/tables.py`, `src/figures.py` manuscript tables and figures
+- `src/summarize.py` per-participant metrics and Wilcoxon tests with Holm correction; `src/calib.py` Brier score and expected calibration error; `src/footprint.py` size and latency; `src/tables.py`, `src/tables_tex.py`, `src/figures.py` manuscript tables and figures
 - `results/` the summary, tables and figures reported in the manuscript
 
 ## Licence
