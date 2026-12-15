@@ -1,0 +1,16 @@
+{
+ "feature_extraction_ms_per_window": 1.489499465000108,
+ "sqi_ms_per_window": 0.045027805000472654,
+ "FeatNet-qgate": {
+  "params": 4550,
+  "cpu_ms_per_window": 0.12006903399992552
+ },
+ "FeatNet-concat": {
+  "params": 4550,
+  "cpu_ms_per_window": 0.08144842599995172
+ },
+ "CNN-concat": {
+  "params": 29965,
+  "cpu_ms_per_window": 0.3708036620000712
+ }
+}
