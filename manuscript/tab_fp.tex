@@ -1,0 +1,14 @@
+\begin{table}[htbp]
+\caption{\label{tab:fp}Model size and single-window inference time on one CPU thread (the training-only auxiliary head is excluded).}
+\begin{tabular}{@{}lcc@{}}
+\hline
+Component & Parameters & Time per 30 s window \\
+\hline
+Feature extraction (18 features) & -- & 1.49 ms \\
+Signal quality indices & -- & 0.045 ms \\
+F-Concat network & 3\,553 & 0.08 ms \\
+F-QGate network & 4\,114 & 0.12 ms \\
+CNN-Concat network & 28\,681 & 0.37 ms \\
+\hline
+\end{tabular}
+\end{table}

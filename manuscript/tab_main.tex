@@ -1,0 +1,30 @@
+\begin{table}[htbp]
+\caption{\label{tab:main}Subject-wise cross-validation on the PhysioNet data with all sensors present. Values are mean $\pm$ SD across participants (35 for the task metrics, 31 for exercise). False-stress rates are the fractions of rest or exercise windows classified as stress at a threshold of 0.5.}
+\setlength\tabcolsep{3.5pt}\begin{tabular}{@{}lccccc@{}}
+\hline
+ &  &  &  & Rest & Exercise \\[-1pt]
+Model & AUROC & Balanced acc. & Macro-F1 & false-stress & false-stress \\
+\hline
+HGB & 0.80 $\pm$ 0.16 & 0.67 $\pm$ 0.16 & 0.65 $\pm$ 0.17 & 0.08 $\pm$ 0.09 & 0.72 $\pm$ 0.17 \\
+HGB, no ACC & 0.77 $\pm$ 0.20 & 0.67 $\pm$ 0.15 & 0.65 $\pm$ 0.17 & 0.09 $\pm$ 0.11 & 0.74 $\pm$ 0.15 \\
+HGB +EX & 0.74 $\pm$ 0.17 & 0.63 $\pm$ 0.14 & 0.61 $\pm$ 0.16 & 0.06 $\pm$ 0.09 & 0.01 $\pm$ 0.01 \\
+HGB +EX, no ACC & 0.69 $\pm$ 0.19 & 0.58 $\pm$ 0.11 & 0.57 $\pm$ 0.13 & 0.06 $\pm$ 0.07 & 0.05 $\pm$ 0.09 \\
+HGB + motion veto & 0.79 $\pm$ 0.16 & 0.67 $\pm$ 0.17 & 0.65 $\pm$ 0.18 & 0.06 $\pm$ 0.07 & 0.05 $\pm$ 0.04 \\
+\hline
+F-Concat & 0.79 $\pm$ 0.16 & 0.69 $\pm$ 0.14 & 0.63 $\pm$ 0.15 & 0.21 $\pm$ 0.18 & 0.75 $\pm$ 0.14 \\
+F-Concat +MD & 0.79 $\pm$ 0.16 & 0.68 $\pm$ 0.14 & 0.62 $\pm$ 0.15 & 0.23 $\pm$ 0.20 & 0.80 $\pm$ 0.13 \\
+F-Concat +EX & 0.75 $\pm$ 0.20 & 0.66 $\pm$ 0.15 & 0.59 $\pm$ 0.17 & 0.28 $\pm$ 0.23 & 0.04 $\pm$ 0.04 \\
+F-Concat +MD +EX & 0.78 $\pm$ 0.18 & 0.68 $\pm$ 0.14 & 0.59 $\pm$ 0.16 & 0.31 $\pm$ 0.23 & 0.04 $\pm$ 0.06 \\
+F-Concat +MD +EX, no ACC & 0.74 $\pm$ 0.19 & 0.66 $\pm$ 0.13 & 0.57 $\pm$ 0.16 & 0.32 $\pm$ 0.23 & 0.13 $\pm$ 0.15 \\
+F-Concat +MD + motion veto & 0.78 $\pm$ 0.17 & 0.69 $\pm$ 0.14 & 0.64 $\pm$ 0.14 & 0.17 $\pm$ 0.15 & 0.05 $\pm$ 0.04 \\
+\hline
+F-QGate (no SQI) +MD +EX & 0.76 $\pm$ 0.19 & 0.67 $\pm$ 0.14 & 0.58 $\pm$ 0.15 & 0.32 $\pm$ 0.22 & 0.04 $\pm$ 0.05 \\
+F-QGate (SQI) +MD +EX & 0.76 $\pm$ 0.19 & 0.66 $\pm$ 0.14 & 0.57 $\pm$ 0.15 & 0.33 $\pm$ 0.23 & 0.05 $\pm$ 0.05 \\
+F-QGate (SQI) +MD +EX, no ACC & 0.74 $\pm$ 0.20 & 0.65 $\pm$ 0.13 & 0.56 $\pm$ 0.16 & 0.33 $\pm$ 0.21 & 0.14 $\pm$ 0.15 \\
+\hline
+CNN-Concat & 0.78 $\pm$ 0.15 & 0.66 $\pm$ 0.12 & 0.61 $\pm$ 0.14 & 0.21 $\pm$ 0.20 & 0.40 $\pm$ 0.20 \\
+CNN-Concat +MD +EX & 0.77 $\pm$ 0.13 & 0.66 $\pm$ 0.11 & 0.60 $\pm$ 0.13 & 0.20 $\pm$ 0.20 & 0.04 $\pm$ 0.06 \\
+\hline
+\end{tabular}
+\end{table}
+

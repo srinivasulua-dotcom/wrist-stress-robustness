@@ -1,0 +1,31 @@
+\begin{table}[htbp]
+\caption{\label{tab:cond}Mean AUROC across participants under each sensor condition (PhysioNet cross-validation).}
+\setlength\tabcolsep{3.5pt}\begin{tabular}{@{}lcccccccc@{}}
+\hline
+ &  &  &  & EDA &  &  & EDA & BVP \\[-1pt]
+ &  & No & No & contact & No & BVP & + & + \\
+Model & All & TEMP & EDA & loss & BVP & motion & ACC & ACC \\
+\hline
+HGB & 0.80 & 0.78 & 0.75 & 0.69 & 0.72 & 0.69 & 0.72 & 0.70 \\
+HGB, no ACC & 0.77 & 0.74 & 0.74 & 0.63 & 0.65 & 0.65 & 0.69 & 0.67 \\
+HGB +EX & 0.74 & 0.71 & 0.72 & 0.65 & 0.63 & 0.63 & 0.65 & 0.67 \\
+HGB +EX, no ACC & 0.69 & 0.68 & 0.65 & 0.54 & 0.58 & 0.56 & 0.62 & 0.63 \\
+HGB + motion veto & 0.79 & 0.76 & 0.74 & 0.67 & 0.70 & 0.68 & 0.71 & 0.69 \\
+\hline
+F-Concat & 0.79 & 0.80 & 0.75 & 0.72 & 0.68 & 0.72 & 0.71 & 0.74 \\
+F-Concat +MD & 0.79 & 0.79 & 0.72 & 0.70 & 0.69 & 0.73 & 0.70 & 0.71 \\
+F-Concat +EX & 0.75 & 0.73 & 0.70 & 0.68 & 0.68 & 0.67 & 0.69 & 0.67 \\
+F-Concat +MD +EX & 0.78 & 0.77 & 0.71 & 0.69 & 0.69 & 0.66 & 0.70 & 0.70 \\
+F-Concat +MD +EX, no ACC & 0.74 & 0.73 & 0.67 & 0.66 & 0.67 & 0.56 & 0.67 & 0.64 \\
+F-Concat +MD + motion veto & 0.78 & 0.78 & 0.71 & 0.68 & 0.69 & 0.71 & 0.69 & 0.70 \\
+\hline
+F-QGate (no SQI) +MD +EX & 0.76 & 0.76 & 0.70 & 0.68 & 0.69 & 0.67 & 0.70 & 0.68 \\
+F-QGate (SQI) +MD +EX & 0.76 & 0.75 & 0.70 & 0.70 & 0.68 & 0.68 & 0.69 & 0.69 \\
+F-QGate (SQI) +MD +EX, no ACC & 0.74 & 0.73 & 0.65 & 0.65 & 0.66 & 0.58 & 0.66 & 0.62 \\
+\hline
+CNN-Concat & 0.78 & 0.79 & 0.77 & 0.76 & 0.67 & 0.62 & 0.67 & 0.78 \\
+CNN-Concat +MD +EX & 0.77 & 0.77 & 0.75 & 0.75 & 0.73 & 0.57 & 0.72 & 0.75 \\
+\hline
+\end{tabular}
+\end{table}
+

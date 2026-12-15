@@ -1,0 +1,259 @@
+\documentclass{iopjournal}
+\usepackage{amsmath,amssymb}
+\usepackage[round,sort]{natbib}
+\setcitestyle{aysep={},yysep={,}}
+\bibpunct{(}{)}{;}{a}{}{,}
+\usepackage{float}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\newcommand{\etal}{\textit{et al}}
+\usepackage{ragged2e}
+
+\begin{document}
+\justifying
+
+\articletype{Paper}
+
+\title{Removing exercise false alarms from wrist-worn stress detection does not transfer to other stressors: a subject-independent, cross-dataset evaluation with missing and degraded sensors}
+
+\author{A Srinivasulu$^1$\orcid{0000-0002-8909-0836}, Srinivasulu Boyineni$^2$\orcid{0000-0003-4958-0803} and G Anjali$^{2,*}$\orcid{0009-0003-2837-4952}}
+
+\affil{$^1$VNR Vignana Jyothi Institute of Engineering and Technology, Hyderabad, India}
+
+\affil{$^2$Department of Computer Science Engineering, Malla Reddy Engineering College for Women, Hyderabad 500100, India}
+
+\affil{$^*$Author to whom any correspondence should be addressed.}
+
+\email{anjalig\_cse@mrecw.co.in}
+
+\keywords{stress detection, wearable sensors, photoplethysmography, electrodermal activity, exercise confounding, missing modalities, signal quality}
+
+\begin{abstract}
+\justifying
+\textit{Objective.} Wrist-worn stress detectors are usually validated on rest versus seated laboratory stressors with all sensors working. We tested how they handle physical exercise and missing or degraded sensors.
+
+\smallskip\noindent \textit{Approach.} We used Empatica E4 recordings (pulse, electrodermal activity, skin temperature, acceleration) from a public dataset with stress, aerobic and anaerobic sessions in the same participants (PhysioNet, $n = 35$), and WESAD ($n = 15$) for cross-dataset testing. Gradient boosting, small feature networks (with or without signal-quality gating) and raw-signal convolutional networks were compared under subject-wise cross-validation. We varied exercise negatives, a motion-based exercise veto and modality dropout, and tested eight sensor conditions.
+
+\smallskip\noindent \textit{Main results.} Trained on the stress session alone, gradient boosting reached an AUROC of 0.80 but labelled 72\% of exercise windows as stress. Exercise negatives cut this to 1\% ($p < 10^{-9}$) at a cost of 0.06 AUROC. A motion veto kept AUROC at 0.79 with 5\% exercise false alarms. Neither fix transferred: on WESAD, models without exercise handling reached 0.86 to 0.87, but models with either remedy only 0.50 to 0.66, because WESAD's social stressor involves movement and arousal that the models had learned to treat as exercise. Removing the accelerometer did not restore transfer. Modality dropout improved transfer (0.79 to 0.86), and quality gating gave no significant benefit.
+
+\smallskip\noindent \textit{Significance.} Exercise false alarms can be removed within one protocol, but the learned boundary between stress and exercise does not transfer. Wrist stress detectors should be evaluated against physical activity and on a second stress protocol.
+\end{abstract}
+
+\section{Introduction}
+
+Psychological stress is linked to cardiovascular, metabolic and mental-health outcomes, and wrist-worn devices that record pulse, electrodermal activity (EDA), skin temperature and motion are an attractive way to monitor it continuously \citep{sosa2026,pataca2025}. Most published detectors are trained and tested on laboratory protocols in which participants sit still and alternate between rest and a stressor. On the most widely used benchmark, WESAD \citep{schmidt2018}, reported accuracies are often above 95\% \citep{dahal2023,almadhor2025,subathra2025}. Results on new people and new settings are much weaker. A microcontroller implementation that reached 91\% on WESAD fell to 76\% on 15 new volunteers \citep{mitro2023}, and wrist pulse and heart-rate accuracy drops during free-living movement \citep{chen2024,ceugniez2025}.
+
+Two practical problems sit behind this gap. The first is that stress is not the only cause of sympathetic arousal. Exercise raises heart rate, lowers heart-rate variability and increases sweating, and these are the features that stress models rely on. \citet{aydogan2026} showed that a calibrated wrist model trained on rest and stress labelled 82.6\% of exercise-session windows as stress, even when evaluated within one dataset. They did not evaluate remedies. The second problem is that a wrist device rarely delivers all of its channels cleanly. EDA electrodes lose skin contact, the optical pulse signal is corrupted by motion, and the temperature sensor can be covered. Self-supervised and distillation methods for missing modalities have been proposed \citep{cisse2026,zhao2025}, but they have been tested on simulated random dropout or with a fixed missing sensor. Modality dropout during training \citep{neverova2015} is a simple alternative that has not been examined against realistic wrist failures.
+
+The two problems interact, because motion degrades the pulse signal at the same moments that exercise mimics stress. In this work we evaluate them together. Our contributions are:
+\begin{enumerate}
+\item A subject-independent benchmark on a public dataset in which the same participants completed stress induction, aerobic exercise and anaerobic exercise with the same wrist device. We report the exercise false-stress rate next to the usual rest-versus-stress metrics, under eight sensor conditions.
+\item A controlled comparison of training choices that cost nothing at inference: including exercise windows as negatives, a motion-based exercise veto, and modality dropout. We pair this with a lightweight signal-quality-gated fusion that uses quality indices computed from the signals themselves.
+\item Cross-dataset testing on WESAD, footprint measurements for on-device use, and open code that reproduces every number in this paper from the public data.
+\end{enumerate}
+
+\section{Methods}
+
+\subsection{Data}
+
+\textit{PhysioNet stress and exercise dataset.} We used the Wearable Device Dataset from Induced Stress and Structured Exercise Sessions, version 1.0.1 \citep{hongn2025}, distributed by PhysioNet \citep{goldberger2000} under the Open Data Commons Attribution License. Participants wore an Empatica E4 wristband. The device records blood volume pulse (BVP) at 64~Hz, EDA and skin temperature at 4~Hz, and three-axis acceleration at 32~Hz. Each participant took part in up to three sessions: a stress-induction protocol (Stroop test, a timed mental-arithmetic task (TMCT), real-opinion and opposite-opinion speeches, and a subtraction task, separated by rest periods); an aerobic session on a stationary bike with increasing cadence; and an anaerobic session of repeated sprints. Two protocol versions exist (V1, participants S01 to S18; V2, participants f01 to f18). We took task and rest boundaries from the button-press tags, using the segment mapping in the notebook distributed with the dataset. Stress windows were taken from the stressor periods. Non-stress windows were taken from the baseline and the rest periods of the stress session. All windows of the aerobic and anaerobic sessions after the first tag were treated as exercise. We followed the dataset's documentation of known issues. For S02 we truncated the duplicated samples at the documented row. For f07, whose PPG and temperature sensors were covered by the protective dock, BVP and temperature were marked absent, giving one genuine case of sensor failure. We excluded the f14 stress session because it was split across two files with ambiguous tag alignment. The dataset documents 36 participants. After excluding f14, 35 participants with a usable stress session remained, and 31 of them also had exercise sessions (S01 to S18 and f01 to f13).
+
+\textit{WESAD.} WESAD \citep{schmidt2018} contains recordings from 15 participants with the same wrist device, covering baseline, a Trier Social Stress Test, amusement and meditation. It is available for academic, non-commercial use. We used only the wrist signals from the synchronised files and treated the stress condition as positive and the other three conditions as negative. WESAD contains no exercise, so it was used only to test transfer of models trained on the PhysioNet data.
+
+\textit{Windowing.} Signals were cut into 30~s windows. The step was 5~s within the stress session and in WESAD, and 15~s in the exercise sessions. BVP was resampled to 32~Hz. This gave 16\,014 PhysioNet windows (8\,337 rest, 1\,729 stress, 3\,440 aerobic and 2\,508 anaerobic) and 8\,591 WESAD windows.
+
+\subsection{Signal quality indices}
+
+Each window receives a quality index $q \in [0,1]$ for BVP, EDA and temperature, computed only from that window. For BVP we used the spectral concentration of the cardiac component. With $P(f)$ the Welch power spectral density (8~s segments) and $f_0$ the dominant peak in 0.7 to 3.5~Hz,
+\begin{equation}
+C = \frac{\sum_{h=1}^{2} \int_{hf_0-0.2}^{hf_0+0.2} P(f)\,\mathrm{d}f}{\int_{0.5}^{8} P(f)\,\mathrm{d}f}, \qquad
+q_{\mathrm{BVP}} = \min\!\left(1, \max\!\left(0, \frac{C - 0.2}{0.5}\right)\right),
+\label{eq:qbvp}
+\end{equation}
+with frequencies in Hz. This follows the reasoning behind established PPG quality indices \citep{elgendi2016} but avoids beat detection. For EDA,
+\begin{equation}
+q_{\mathrm{EDA}} = \mathbb{1}\!\left[\tilde{x} > 0.05\,\mu\mathrm{S}\right]\,\mathbb{1}\!\left[0 \le x_{\min},\ x_{\max} \le 60\,\mu\mathrm{S}\right]\,\max(0, 1 - 10J),
+\label{eq:qeda}
+\end{equation}
+where $\tilde{x}$ is the median conductance of the window, and $J$ is the fraction of consecutive samples that differ by more than 0.5~$\mu$S (in 0.25~s). Temperature scores 1 if the median lies between 25 and 40~$^\circ$C and the standard deviation is below 1~$^\circ$C, and 0 otherwise. A sensor that is absent receives $q = 0$ and is also flagged as unavailable.
+
+\subsection{Features}
+
+Eighteen features were computed per window. From BVP (band-pass 0.5 to 4~Hz), after peak detection: mean heart rate, SDNN, RMSSD, pNN50, signal standard deviation and median peak amplitude. From EDA (low-pass 1~Hz): mean, standard deviation, linear slope, range, number of peaks with prominence above 0.01~$\mu$S, and the fraction of rising samples. From temperature: mean, standard deviation and slope. From acceleration magnitude: mean, standard deviation and mean absolute first difference.
+
+\subsection{Models}
+
+\textit{Gradient boosting (HGB).} A histogram gradient-boosting classifier (scikit-learn; 300 iterations, learning rate 0.05) on the 18 features, with class-balanced sample weights. Missing feature values are handled natively.
+
+\textit{Feature-token networks.} Each sensor's feature group (BVP 6, EDA 6, temperature 3) is mapped by a two-layer perceptron to a 16-dimensional token $\mathbf{z}_m$, and the acceleration features form a separate motion-context token $\mathbf{z}_{\mathrm{acc}}$. Tokens of unavailable sensors are set to zero. In the concatenation variant (F-Concat), the four tokens are concatenated and passed to a classifier head with one hidden layer of 32 units. In the quality-gated variant (F-QGate), each sensor token is multiplied by a gate before concatenation,
+\begin{equation}
+g_m = a_m\, \sigma\!\left(\mathrm{MLP}\left([\mathbf{z}_m;\, q_m;\, \mathbf{z}_{\mathrm{acc}}]\right)\right) \sqrt{q_m}, \qquad
+\mathbf{h} = \left[g_{\mathrm{BVP}}\mathbf{z}_{\mathrm{BVP}};\, g_{\mathrm{EDA}}\mathbf{z}_{\mathrm{EDA}};\, g_{\mathrm{TEMP}}\mathbf{z}_{\mathrm{TEMP}};\, \mathbf{z}_{\mathrm{acc}}\right],
+\label{eq:gate}
+\end{equation}
+where $a_m \in \{0,1\}$ is the availability flag, $q_m$ the signal quality index and $\sigma$ the logistic function. The gate lets the network suppress a sensor that is present but unreliable, and the motion context lets it learn when that is likely. An ablation (F-QGate, no SQI) sets $q_m = 1$ so that the gate is learned from the tokens alone.
+
+\textit{Raw-signal networks.} For comparison with end-to-end learning, a one-dimensional convolutional network (CNN) encodes each raw signal separately: BVP and acceleration with three convolution layers, EDA (log-transformed level and its within-window deviation) and temperature with two. The 32-dimensional embeddings are concatenated as in F-Concat.
+
+\textit{Two-stage motion veto.} As an alternative to exercise negatives, a stress model trained without exercise windows (HGB or F-Concat +MD) is combined with a separate exercise detector that sees only the three acceleration features. The detector is a gradient-boosting classifier trained on the training participants to separate exercise windows from stress-session windows. The final stress probability is
+\begin{equation}
+\hat{p} = \hat{p}_{\mathrm{stress}}\left(1 - \hat{p}_{\mathrm{exercise}}\right).
+\label{eq:veto}
+\end{equation}
+
+\textit{Training choices.} Two options were varied. With exercise negatives (+EX), training includes the exercise windows of the training participants, labelled non-stress, and an auxiliary three-class head (rest, stress, exercise) is added. The loss is then
+\begin{equation}
+\mathcal{L} = \mathrm{BCE}_{w}(y, \hat{y}) + 0.5\, \mathrm{CE}(c, \hat{c}),
+\label{eq:loss}
+\end{equation}
+where $\mathrm{BCE}_{w}$ is the binary cross-entropy with a positive-class weight $w$ equal to the ratio of negative to positive training windows, and $c$ is the three-class context label. Without exercise negatives, training uses only stress-session windows, as in most published work. With modality dropout (+MD), each of the BVP, EDA and temperature inputs is removed independently with probability 0.3 per training sample. Networks were trained with AdamW (learning rate $2\times10^{-3}$ for feature networks and $10^{-3}$ for CNNs, weight decay $10^{-3}$), batch size 128 and 30 epochs. No hyperparameters were tuned on test participants. The two-stage motion veto and the variants without accelerometer input (``no ACC'', in which the acceleration features and signals are removed from training and test data) were added after the first cross-dataset results were seen, to test explanations for them. They are reported as secondary analyses.
+
+\subsection{Evaluation}
+
+\textit{Cross-validation.} We used 9-fold subject-wise cross-validation (scikit-learn GroupKFold), so no participant appears in both training and test data. Each network was trained with three random seeds. Metrics were computed per test participant and averaged over seeds. We report the mean and standard deviation across participants. Task metrics use only stress-session windows: the area under the ROC curve (AUROC), and the balanced accuracy and macro-F1 at a threshold of 0.5. For participant $i$ with exercise windows $\mathcal{E}_i$, the exercise false-stress rate is
+\begin{equation}
+\mathrm{FSR}_i = \frac{1}{|\mathcal{E}_i|}\sum_{k \in \mathcal{E}_i} \mathbb{1}\left[\hat{p}_k \ge 0.5\right],
+\label{eq:fsr}
+\end{equation}
+and the rest false-stress rate is defined in the same way over the rest windows.
+
+\textit{Sensor conditions.} Each trained model was tested on eight versions of the test data: full; BVP absent; EDA absent; temperature absent; EDA and acceleration only; BVP and acceleration only; EDA contact loss, in which the EDA trace is replaced by a near-zero conductance of 0.01~$\mu$S plus half-normal noise ($\sigma = 0.005~\mu$S); and BVP motion corruption, in which band-limited (0.3 to 5~Hz) Gaussian noise $n$ is added to the BVP signal $s$ with
+\begin{equation}
+\mathrm{SNR} = 10\log_{10}\frac{\sigma_s^2}{\sigma_n^2} = -3~\mathrm{dB}.
+\label{eq:snr}
+\end{equation}
+In the last two conditions the sensor is still reported as present, so a model must recognise the degradation from the signal. Quality indices were recomputed from the corrupted signals.
+
+\textit{Cross-dataset transfer.} Each model was trained on all PhysioNet participants and tested on all WESAD participants under the same eight conditions.
+
+\textit{Statistics.} Models were compared with two-sided Wilcoxon signed-rank tests on per-participant values, which were first averaged over seeds.
+
+\textit{Footprint.} We counted parameters and measured single-window inference time on one CPU thread for each network, as well as the time for feature and quality-index extraction.
+
+\textit{Reproducibility.} All code, fixed seeds and the exact commands are in the repository listed under Data availability. One script reproduces every table and figure from the public data.
+
+\section{Results}
+
+\subsection{Exercise is labelled as stress unless it is handled explicitly}
+
+Table~\ref{tab:main} and figure~\ref{fig:ex} summarise the cross-validation with all sensors present. Models trained only on the stress session, which is the usual practice, reached mean per-participant AUROCs of 0.78 to 0.80 for rest versus stress. The same models labelled most exercise as stress: 72\% of exercise windows for HGB, 75\% for F-Concat and 40\% for the raw-signal CNN. For HGB, more than half of the exercise windows were labelled stress in 28 of the 31 participants who had exercise sessions. This confirms, under subject-wise testing and with deep models, the confound reported by \citet{aydogan2026}.
+
+Both remedies removed the false alarms. With exercise windows as negatives, the exercise false-stress rate fell to 0.6\% for HGB (median paired reduction 0.72, Wilcoxon $p < 10^{-9}$, $n = 31$) and to about 4\% for every network. The cost in stress detection depended on the model. HGB lost 0.06 AUROC ($p = 0.003$). The feature network lost 0.04 (F-Concat, $p = 0.056$) and, with modality dropout, 0.01. Exercise negatives also raised the rest false-stress rate of the feature networks from about 0.21 to between 0.28 and 0.33, while that of HGB stayed low (0.06). The two-stage motion veto kept the stress model unchanged and so kept its AUROC (0.79 for HGB, $p = 0.47$ against HGB alone), with exercise false-stress rates of 5\% and rest false-stress rates of 6\% (HGB) and 17\% (F-Concat +MD).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_exercise_tradeoff.pdf}
+\caption{\label{fig:ex}Rest-versus-stress AUROC (left) and the fraction of exercise windows labelled stress (right) for each model, PhysioNet subject-wise cross-validation, all sensors present. Points are means over participants and bars are 95\% confidence intervals.}
+\end{figure}
+
+\input{tab_main.tex}
+
+\subsection{Missing and degraded sensors}
+
+Table~\ref{tab:cond} and figure~\ref{fig:cond} show AUROC under the eight sensor conditions. Losing a sensor cost up to 0.12 AUROC. EDA and BVP were the most informative channels, and temperature the least. Simulated EDA contact loss hurt more than removing EDA outright for the models that cannot recognise it (HGB 0.69 versus 0.75), because the near-zero trace is read as a real low-arousal value. Motion corruption of BVP at $-3$~dB was the hardest condition for the raw-signal CNNs (0.57 to 0.62). The feature models were less affected, possibly because heart-rate features from peak detection become missing values rather than wrong values when the pulse signal is corrupted.
+
+Modality dropout did not improve in-domain robustness. F-Concat and F-Concat +MD differed by at most 0.03 AUROC in every condition, and where the difference was nominally significant it favoured training without dropout (no temperature, $p = 0.037$; BVP and acceleration only, $p = 0.050$). The quality-gated fusion did not outperform plain concatenation. Against F-Concat +MD +EX, F-QGate (SQI) +MD +EX was 0.01 to 0.02 lower in most conditions and 0.02 higher under BVP motion corruption, and none of these differences reached $p < 0.05$. Removing the quality indices from the gate (F-QGate, no SQI) also made no significant difference. The quality indices themselves behaved as intended: the mean BVP index fell from 0.75 to 0.27 in stress-session windows under motion corruption, and the EDA index was 0 for every window with contact loss.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig2_sensor_conditions.pdf}
+\caption{\label{fig:cond}Rest-versus-stress AUROC under each sensor condition for four models that handle exercise. Points are means over participants and bars are 95\% confidence intervals. ``BVP motion'' adds band-limited noise at $-3$~dB SNR; ``EDA contact loss'' replaces the EDA trace with a near-zero conductance while the sensor still reports as present.}
+\end{figure}
+
+\input{tab_cond.tex}
+
+\subsection{Transfer to WESAD}
+
+Table~\ref{tab:xd} and figure~\ref{fig:xd} show the main negative result. Trained on all PhysioNet participants and tested on WESAD, HGB reached an AUROC of 0.87 and F-Concat +MD 0.86, close to published within-dataset results. Every model that had been taught to ignore exercise lost most of this ability. HGB +EX fell to 0.58 and the HGB motion veto to 0.66. The feature networks with exercise negatives fell to 0.60 to 0.62, and the CNN with exercise negatives to 0.50. Under sensor loss these models were often below 0.5, meaning that they ranked the WESAD stress windows below its baseline, amusement and meditation windows.
+
+Two checks point to the cause. First, the WESAD stress condition is not motionless. The median standard deviation of acceleration magnitude was 0.035~$g$ during the WESAD stressor, against 0.022~$g$ in its baseline and 0.007 to 0.008~$g$ in both PhysioNet rest and stress. The motion-only exercise detector, trained on PhysioNet, flagged 45\% of WESAD stress windows as exercise but only 15\% of baseline windows and under 4\% of amusement and meditation windows. Second, removing the accelerometer altogether did not restore transfer (HGB +EX, no ACC: 0.64; F-Concat +MD +EX, no ACC: 0.63). The models with exercise negatives therefore also learned a physiological boundary, with strong sympathetic activation treated as exercise, and that boundary excludes the more intense WESAD stressor. The median EDA level in WESAD stress windows (2.2~$\mu$S) lay between PhysioNet stress (0.7~$\mu$S) and PhysioNet exercise (4.9 to 5.5~$\mu$S).
+
+Modality dropout, which made no difference in-domain, did help transfer. F-Concat improved from 0.79 to 0.86 with all sensors, and from 0.54 to 0.72 without BVP.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig3_transfer_tradeoff.pdf}
+\caption{\label{fig:xd}Exercise false-stress rate in PhysioNet cross-validation (horizontal) against AUROC on WESAD after training on PhysioNet (vertical). Models that suppress exercise false alarms lose most of their transfer to WESAD. WESAD values are means $\pm$ SD over three seeds; the remaining models are in table~\ref{tab:xd}.}
+\end{figure}
+
+\input{tab_xd.tex}
+
+\subsection{Footprint}
+
+All feature-based models are small enough for a wearable (table~\ref{tab:fp}). Feature and quality-index extraction took about 1.5~ms per 30~s window on one CPU thread, and the feature networks have about 3\,500 to 4\,100 parameters.
+
+\input{tab_fp.tex}
+
+\section{Discussion}
+
+The usual evaluation of wrist stress detectors, rest against a seated stressor with all sensors working, gives an optimistic picture. Under subject-wise testing, our models reached AUROCs near 0.80 on one dataset and up to 0.87 on another. Yet they classified most physical exercise as stress, in line with \citet{aydogan2026}. For a device worn all day, where exercise and walking are far more common than laboratory stressors, a 70\% exercise false-alarm rate would make the stress output unusable.
+
+The false alarms are easy to remove within one protocol. Adding exercise windows as negatives, or vetoing stress when a motion-only detector sees exercise, brought the rate down to 1 to 5\%, and the veto did so without lowering AUROC. A reader might conclude that the confound is solved. The cross-dataset results argue otherwise. Every remedy cut transfer to WESAD to an AUROC between 0.50 and 0.66. The Trier Social Stress Test in WESAD involves standing and speaking in front of a panel. It produces more movement and stronger electrodermal responses than the PhysioNet stressors, and the remedies learned to treat both as signs of exercise. Removing the accelerometer did not help, so the problem is not simply a motion shortcut. Wrist physiology alone gives an ambiguous signal when stress is intense or involves movement, and where a model draws the line depends on the stressors and the exercise it was trained with.
+
+The practical consequences are threefold. First, an exercise or activity condition should be part of every wrist stress evaluation, and the exercise false-stress rate should be reported next to AUROC. Second, claims about a stress detector should rest on at least one stress protocol different from the training one, ideally one that involves movement. Third, separating exercise from stress probably needs context that a wrist sensor does not provide alone, such as activity type, schedule or user confirmation, rather than more complex models on the same signals. Datasets that pair stressors with matched physical activity of similar intensity would let this be tested directly.
+
+On missing sensors, the results are more modest. Wrist detectors lost up to 0.12 AUROC when a channel was missing. Modality dropout and quality-gated fusion did not improve in-domain robustness. The quality indices detected degraded signals well, so the lack of benefit suggests that, with about 30 training participants, the feature models already handle a missing channel about as well as the remaining channels allow. Modality dropout did, however, improve transfer to WESAD substantially (0.79 to 0.86), probably because it stops the model from relying on any single channel whose distribution shifts between datasets. Because it costs nothing at inference, we recommend it. Contact loss is worth handling explicitly: a flat, near-zero EDA trace is worse than no EDA for models that do not detect it, and a simple contact check (median below 0.05~$\mu$S) is enough to detect it.
+
+The feature-based models matched or exceeded the raw-signal CNNs in every comparison and need about one eighth of the parameters. With datasets of this size, handcrafted physiological features remain a sound choice for on-device stress detection.
+
+\textit{Limitations.} Both datasets are small (35 and 15 participants), recorded with one device model, and collected in laboratories. The exercise sessions were structured cycling and sprints, and everyday activities such as walking or climbing stairs may behave differently. Motion corruption and contact loss were simulated, apart from one participant whose optical sensor was covered. Stress labels follow the protocols rather than self-report. The two-stage veto and the analyses without the accelerometer were added after the first transfer results were seen and should be treated as explanatory rather than confirmatory. The $p$-values are not corrected for multiple comparisons and should be read as descriptive. Finally, the threshold of 0.5 was fixed and not calibrated per participant. Personal calibration is likely to change the absolute false-alarm rates.
+
+\section{Conclusion}
+
+On public wrist data, standard stress detectors labelled most exercise as stress. Exercise negatives or a motion-based veto removed this within the training protocol but did not transfer to a second, more active stressor, where they missed much of the stress. Modality dropout helped transfer, and quality gating did not help. Wrist stress detectors should be tested against physical activity and on a second stress protocol before claims about real-world use are made.
+
+\ack{We thank the creators of the PhysioNet Wearable Device Dataset from Induced Stress and Structured Exercise Sessions and of WESAD for making their data publicly available.
+
+\textit{AI disclosure statement.} Claude (Anthropic), a large language model, was used to assist with writing and running the analysis code, and with drafting, language, grammar correction and sentence formation of the manuscript. All code, results and text were reviewed, verified and edited by the authors, who take full responsibility for the content.}
+
+\funding{This research received no specific funding.}
+
+\roles{[To be completed by the authors, using CRediT roles for A Srinivasulu, Srinivasulu Boyineni and G Anjali.]}
+
+\section*{Ethical statement}
+This study used only publicly available, de-identified datasets (PhysioNet, Open Data Commons Attribution License v1.0; WESAD, academic non-commercial use). No new data were collected from human participants, so no additional ethical approval was required.
+
+\section*{Conflict of interest}
+The authors declare no conflicts of interest.
+
+\data{The data that support the findings of this study are openly available. The PhysioNet dataset is at \url{https://doi.org/10.13026/he0v-tf17}, and WESAD is available from its authors \citep{schmidt2018}. The code that reproduces all results is available at [repository URL to be added at submission].}
+
+\begin{thebibliography}{99}
+\expandafter\ifx\csname url\endcsname\relax\def\url#1{\texttt{#1}}\fi
+
+\bibitem[Almadhor \etal(2025)]{almadhor2025} Almadhor A, Ojo S, Nathaniel T I, Ukpong K, Alsubai S and Al Hejaili A 2025 A cross-domain framework for emotion and stress detection using WESAD, SCIENTISST-MOVE, and DREAMER datasets \textit{Front. Bioeng. Biotechnol.} \textbf{13} 1659002 (\url{https://doi.org/10.3389/fbioe.2025.1659002})
+
+\bibitem[Aydo\u{g}an and Povina(2026)]{aydogan2026} Aydo\u{g}an Y and Povina F V 2026 Stress or arousal? Exercise confounding in wearable stress detection \textit{Med. Eng. Phys.} \textbf{147} 095021 (\url{https://doi.org/10.1088/1873-4030/aea41e})
+
+\bibitem[Ceugniez \etal(2025)]{ceugniez2025} Ceugniez M, Devanne H and Hermand E 2025 Reliability and accuracy of the Fitbit Charge 4 photoplethysmography heart rate sensor in ecological conditions: validation study \textit{JMIR mHealth uHealth} \textbf{13} e54871 (\url{https://doi.org/10.2196/54871})
+
+\bibitem[Chen \etal(2024)]{chen2024} Chen W, Cordero R, Lever Taylor J, Pangallo D R, Picard R W and Cruz M 2024 Multicenter evaluation of machine-learning continuous pulse rate algorithm on wrist-worn device \textit{Digit. Biomark.} \textbf{8} 218--28 (\url{https://doi.org/10.1159/000542615})
+
+\bibitem[Cisse and Ishimaru(2026)]{cisse2026} Cisse A H and Ishimaru S 2026 Detect and repair: robust self-supervised wearable sensing under missing modalities \textit{Sensors} \textbf{26} 2419 (\url{https://doi.org/10.3390/s26082419})
+
+\bibitem[Dahal \etal(2023)]{dahal2023} Dahal K, Bogue-Jimenez B and Doblas A 2023 Global stress detection framework combining a reduced set of HRV features and random forest model \textit{Sensors} \textbf{23} 5220 (\url{https://doi.org/10.3390/s23115220})
+
+\bibitem[Elgendi(2016)]{elgendi2016} Elgendi M 2016 Optimal signal quality index for photoplethysmogram signals \textit{Bioengineering} \textbf{3} 21 (\url{https://doi.org/10.3390/bioengineering3040021})
+
+\bibitem[Goldberger \etal(2000)]{goldberger2000} Goldberger A L, Amaral L A, Glass L, Hausdorff J M, Ivanov P C, Mark R G, Mietus J E, Moody G B, Peng C K and Stanley H E 2000 PhysioBank, PhysioToolkit, and PhysioNet: components of a new research resource for complex physiologic signals \textit{Circulation} \textbf{101} e215--20 (\url{https://doi.org/10.1161/01.CIR.101.23.e215})
+
+\bibitem[Hongn \etal(2025)]{hongn2025} Hongn A, Bosch F, Prado L and Bonomini P 2025 Wearable Device Dataset from Induced Stress and Structured Exercise Sessions (version 1.0.1) \textit{PhysioNet} (\url{https://doi.org/10.13026/he0v-tf17})
+
+\bibitem[Mitro \etal(2023)]{mitro2023} Mitro N, Argyri K, Pavlopoulos L, Kosyvas D, Karagiannidis L, Kostovasili M, Misichroni F, Ouzounoglou E and Amditis A 2023 AI-enabled smart wristband providing real-time vital signs and stress monitoring \textit{Sensors} \textbf{23} 2821 (\url{https://doi.org/10.3390/s23052821})
+
+\bibitem[Neverova \etal(2016)]{neverova2015} Neverova N, Wolf C, Taylor G and Nebout F 2016 ModDrop: adaptive multi-modal gesture recognition \textit{IEEE Trans. Pattern Anal. Mach. Intell.} \textbf{38} 1692--706 (\url{https://doi.org/10.1109/TPAMI.2015.2461544})
+
+\bibitem[Pataca \etal(2025)]{pataca2025} Pataca A O, Zdravevski E, Coelho P J, Garcia N M, Deryuck M and Albuquerque C 2025 Use of machine learning for predicting stress episodes based on wearable sensor data: a systematic review \textit{Comput. Biol. Med.} \textbf{198} 111166 (\url{https://doi.org/10.1016/j.compbiomed.2025.111166})
+
+\bibitem[Schmidt \etal(2018)]{schmidt2018} Schmidt P, Reiss A, D\"{u}richen R, Marberger C and Van Laerhoven K 2018 Introducing WESAD, a multimodal dataset for wearable stress and affect detection \textit{Proc. 20th ACM Int. Conf. on Multimodal Interaction} pp 400--8 (\url{https://doi.org/10.1145/3242969.3242985})
+
+\bibitem[Sosa \etal(2026)]{sosa2026} Sosa S, Fontecchio A K, Chrysikou E G and Atchison J S 2026 Beyond EDA: a systematic review of multimodal sympathetic nervous system arousal classification for stress detection \textit{Sensors} \textbf{26} 1584 (\url{https://doi.org/10.3390/s26051584})
+
+\bibitem[Subathra \etal(2025)]{subathra2025} Subathra P, Malarvizhi S, Patil S and Diaz O 2025 Stress detection using time-frequency analysis and machine learning framework \textit{Biomed. Phys. Eng. Express} \textbf{12} (\url{https://doi.org/10.1088/2057-1976/ae2510})
+
+\bibitem[Zhao \etal(2025)]{zhao2025} Zhao Z, Pendiyala K, Mortazavi M and Yan N 2025 PULSE: privileged knowledge transfer from rich to deployable sensors for embodied multi-sensory learning arXiv:2510.24058
+
+\end{thebibliography}
+
+\end{document}
